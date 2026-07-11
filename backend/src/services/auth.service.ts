@@ -1,7 +1,7 @@
-import Database from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
+import { AppDatabase } from '../db/database';
 import { AuthTokenPayload, Role, User } from '../types';
 
 const SALT_ROUNDS = 10;
@@ -14,7 +14,7 @@ export class AuthError extends Error {
 }
 
 export class AuthService {
-  constructor(private db: Database.Database, private jwtSecret: string) {}
+  constructor(private db: AppDatabase, private jwtSecret: string) {}
 
   register(email: string, password: string, role: Role = 'customer'): { user: Omit<User, 'password_hash'>; token: string } {
     if (!email || !password) {

@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import Database from 'better-sqlite3';
+import { AppDatabase } from '../db/database';
 import { VehicleService } from '../services/vehicle.service';
 import { VehicleController } from '../controllers/vehicle.controller';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
 
-export function createVehicleRouter(db: Database.Database, jwtSecret: string): Router {
+export function createVehicleRouter(db: AppDatabase, jwtSecret: string): Router {
   const router = Router();
   const service = new VehicleService(db);
   const controller = new VehicleController(service);

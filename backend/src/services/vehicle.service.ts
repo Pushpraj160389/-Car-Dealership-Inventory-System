@@ -1,5 +1,5 @@
-import Database from 'better-sqlite3';
 import { v4 as uuidv4 } from 'uuid';
+import { AppDatabase } from '../db/database';
 import { Vehicle, VehicleInput, VehicleSearchQuery } from '../types';
 
 export class VehicleError extends Error {
@@ -27,7 +27,7 @@ function validateVehicleInput(input: Partial<VehicleInput>, requireAll = true): 
 }
 
 export class VehicleService {
-  constructor(private db: Database.Database) {}
+  constructor(private db: AppDatabase) {}
 
   create(input: VehicleInput): Vehicle {
     validateVehicleInput(input);

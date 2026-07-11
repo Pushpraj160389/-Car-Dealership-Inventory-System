@@ -1,11 +1,10 @@
 import request from 'supertest';
 import { Express } from 'express';
-import Database from 'better-sqlite3';
 import { createApp } from '../src/app';
-import { createDatabase } from '../src/db/database';
+import { createDatabase, AppDatabase } from '../src/db/database';
 
 const JWT_SECRET = 'test-secret';
-let db: Database.Database;
+let db: AppDatabase;
 let app: Express;
 
 beforeEach(() => {
