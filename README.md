@@ -33,15 +33,19 @@ AutoLot lets a dealership manage its vehicle inventory and lets customers browse
 
 ## Tech stack
 
-**Backend:** Node.js, TypeScript, Express, SQLite (via `better-sqlite3`), JWT (`jsonwebtoken`),
-`bcryptjs` for password hashing, Jest + Supertest for testing.
+**Backend:** Node.js (>=22.5), TypeScript, Express, SQLite (via Node's built-in `node:sqlite`
+module — no native compilation required), JWT (`jsonwebtoken`), `bcryptjs` for password
+hashing, Jest + Supertest for testing.
 
 **Frontend:** React 18, TypeScript, React Router, Tailwind CSS, Vite, Axios.
 
 SQLite was chosen over an in-memory store because the kata explicitly requires a real,
 persistent database — the app's data survives server restarts, stored as a `.db` file on disk
 (`backend/data/dealership.db`), while remaining zero-config for local development (no Docker
-or external DB server needed to run the project).
+or external DB server needed to run the project). It uses Node's built-in `node:sqlite`
+module rather than a third-party package like `better-sqlite3`, specifically to avoid native
+addon compilation (`node-gyp`/Python/Visual Studio Build Tools), which is a common source of
+install failures on Windows.
 
 ## Project structure
 
@@ -68,7 +72,8 @@ car-dealership/
 ## Setup & running locally
 
 ### Prerequisites
-- Node.js 18+ and npm
+- Node.js 22.5+ and npm (the backend uses Node's built-in `node:sqlite` module, so no
+  Python/Visual Studio Build Tools/native compilation is required — just a recent Node)
 
 ### 1. Backend
 
@@ -163,6 +168,11 @@ and edit files.
   to avoid injection, password hashing with bcrypt, JWT expiry, role checks on
   delete/restock, disabled "Purchase" button at zero stock, etc.).
 - I asked it to write this README, including the setup instructions and API reference table.
+- After the initial version shipped with `better-sqlite3`, a local `npm install` on Windows
+  failed because `node-gyp` couldn't find a working Python to compile the native addon. I used
+  AI to diagnose the error log and migrate the data layer to Node's built-in `node:sqlite`
+  module instead, which needed no native compilation at all — same query API, just a
+  different import and one `pragma()` call rewritten as `exec('PRAGMA ...')`.
 
 **Reflection:** AI was most useful for eliminating boilerplate — wiring up Express routers,
 repetitive CRUD service methods, and React form/state plumbing — which let me spend more
