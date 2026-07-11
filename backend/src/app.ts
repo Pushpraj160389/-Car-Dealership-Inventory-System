@@ -1,0 +1,21 @@
+import express, { Express } from 'express';
+import cors from 'cors';
+import Database from 'better-sqlite3';
+import { createAuthRouter } from './routes/auth.routes';
+import { createVehicleRouter } from './routes/vehicle.routes';
+
+export function createApp(db: Database.Database, jwtSecret: string): Express {
+  const app = express();
+  app.use(cors());
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+
+  app.use('/api/auth', createAuthRouter(db, jwtSecret));
+  app.use('/api/vehicles', createVehicleRouter(db, jwtSecret));
+
+  // Fallback error handler for anything unexpected.
+  app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  return app;
+}
