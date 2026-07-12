@@ -14,6 +14,7 @@ export interface Vehicle {
   category: string;
   price: number;
   quantity: number;
+  image_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -24,4 +25,15 @@ export interface VehicleInput {
   category: string;
   price: number;
   quantity: number;
+}
+
+export interface Purchase {
+  id: string;
+  user_id: string;
+  vehicle_id: string | null;
+  make: string;
+  model: string;
+  price: number;
+  quantity: number;
+  created_at: string;
 }

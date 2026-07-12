@@ -1,6 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
+import fs from 'fs';
+import path from 'path';
 import { AppDatabase } from '../db/database';
-import { Vehicle, VehicleInput, VehicleSearchQuery } from '../types';
+import { Vehicle, VehicleInput, VehicleSearchQuery, Purchase } from '../types';
 
 export class VehicleError extends Error {
   constructor(message: string, public statusCode: number = 400) {
@@ -34,9 +36,9 @@ export class VehicleService {
     const id = uuidv4();
     this.db
       .prepare(
-        `INSERT INTO vehicles (id, make, model, category, price, quantity) VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO vehicles (id, make, model, category, price, quantity, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(id, input.make, input.model, input.category, input.price, input.quantity);
+      .run(id, input.make, input.model, input.category, input.price, input.quantity, input.image_url ?? null);
     return this.getById(id)!;
   }
 
@@ -87,9 +89,17 @@ export class VehicleService {
     const merged = { ...existing, ...input };
     this.db
       .prepare(
-        `UPDATE vehicles SET make = ?, model = ?, category = ?, price = ?, quantity = ?, updated_at = datetime('now') WHERE id = ?`
+        `UPDATE vehicles SET make = ?, model = ?, category = ?, price = ?, quantity = ?, image_url = ?, updated_at = datetime('now') WHERE id = ?`
       )
-      .run(merged.make, merged.model, merged.category, merged.price, merged.quantity, id);
+      .run(
+        merged.make,
+        merged.model,
+        merged.category,
+        merged.price,
+        merged.quantity,
+        merged.image_url ?? null,
+        id
+      );
 
     return this.getById(id)!;
   }
@@ -99,10 +109,20 @@ export class VehicleService {
     if (!existing) {
       throw new VehicleError('Vehicle not found', 404);
     }
+    this.deleteImageFile(existing.image_url);
     this.db.prepare('DELETE FROM vehicles WHERE id = ?').run(id);
   }
 
-  purchase(id: string, amount: number = 1): Vehicle {
+  deleteImageFile(imageUrl: string | null | undefined): void {
+    if (!imageUrl) return;
+    const relativePath = imageUrl.replace(/^\//, '');
+    const filePath = path.join(__dirname, '../../', relativePath);
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  }
+
+  purchase(id: string, userId: string, amount: number = 1): Vehicle {
     if (!Number.isInteger(amount) || amount <= 0) {
       throw new VehicleError('Purchase amount must be a positive integer', 400);
     }
@@ -113,10 +133,27 @@ export class VehicleService {
     if (existing.quantity < amount) {
       throw new VehicleError('Insufficient stock for this purchase', 409);
     }
+    
+    // Decrement the vehicle quantity
     this.db
       .prepare(`UPDATE vehicles SET quantity = quantity - ?, updated_at = datetime('now') WHERE id = ?`)
       .run(amount, id);
+
+    // Record the purchase transaction
+    const purchaseId = uuidv4();
+    this.db
+      .prepare(
+        `INSERT INTO purchases (id, user_id, vehicle_id, make, model, price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(purchaseId, userId, id, existing.make, existing.model, existing.price, amount);
+
     return this.getById(id)!;
+  }
+
+  getPurchasesForUser(userId: string): Purchase[] {
+    return this.db
+      .prepare('SELECT * FROM purchases WHERE user_id = ? ORDER BY created_at DESC')
+      .all(userId) as Purchase[];
   }
 
   restock(id: string, amount: number = 1): Vehicle {

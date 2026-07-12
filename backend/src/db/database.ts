@@ -33,10 +33,29 @@ export function createDatabase(dbPath: string = DB_PATH): AppDatabase {
       category TEXT NOT NULL,
       price REAL NOT NULL CHECK(price >= 0),
       quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity >= 0),
+      image_url TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS purchases (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      vehicle_id TEXT,
+      make TEXT NOT NULL,
+      model TEXT NOT NULL,
+      price REAL NOT NULL,
+      quantity INTEGER NOT NULL CHECK(quantity > 0),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY(vehicle_id) REFERENCES vehicles(id) ON DELETE SET NULL
+    );
   `);
+
+  const vehicleColumns = db.prepare(`PRAGMA table_info(vehicles)`).all() as { name: string }[];
+  if (!vehicleColumns.some((col) => col.name === 'image_url')) {
+    db.exec(`ALTER TABLE vehicles ADD COLUMN image_url TEXT`);
+  }
 
   return db;
 }

@@ -4,6 +4,7 @@ import { AuthTokenPayload, Role } from '../types';
 
 export interface AuthenticatedRequest extends Request {
   user?: AuthTokenPayload;
+  file?: Express.Multer.File;
 }
 
 export function authenticate(jwtSecret: string) {
